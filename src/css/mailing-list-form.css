@@ -1,39 +1,59 @@
+/* Self-contained styles; previously these came partly from Mailchimp's hosted embed CSS. */
+.mailing-list-form {
+    margin: 20px;
+    font: 16px Arial, Helvetica, sans-serif;
+}
+.mailing-list-row {
+    display: flex;
+    align-items: flex-end;
+    gap: 0.5em;
+    margin-top: 9px;
+}
+.mailing-list-field {
+    flex: 1 1 auto;
+}
+.mailing-list-row input[type='email'] {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    height: 40px;
+    padding: 8px 0;
+    text-indent: 2%;
+    border: 1px solid #abb0b2;
+    border-radius: 3px;
+    background-color: #fff;
+    color: #000;
+    font: 15.2px Arial, Helvetica, sans-serif;
+}
 /* Style the placeholder text color */
 .mailing-list-row input::placeholder {
     color: #aaa;
     opacity: 1;
     font-size: 0.95em;
 }
-/* MailingListForm scoped styles */
-.mc-field-group {
-    padding-bottom: 0 !important;
-}
-.mailing-list-row {
-    display: flex;
-    align-items: flex-end;
-    gap: 0.5em;
-}
-.mailing-list-row .mc-field-group {
-    flex: 1 1 auto;
-}
-.mailing-list-row input[type='email'] {
-    width: 100%;
-    min-width: 0;
-    box-sizing: border-box;
-    padding: 0.2em 0.6em;
-    font-size: 0.95em;
-    line-height: 1.1;
-    height: auto;
-}
 .mailing-list-row .button {
     flex: 0 0 auto;
     min-width: 100px;
-    height: 40px !important;
-    margin-left: 0.5em;
+    height: 40px;
+    margin: 0 5px 0 0.5em;
+    padding: 0 22px;
     box-sizing: border-box;
-    margin-bottom: 0 !important;
-    color: #f8f8f8 !important;
-    background-color: #025779 !important;
+    border: 0;
+    border-radius: 4px;
+    color: #f8f8f8;
+    background-color: #025779;
+    font: 15px/32px Arial, Helvetica, sans-serif;
+    cursor: pointer;
+}
+.mailing-list-row .button:disabled,
+.mailing-list-row input[type='email']:disabled {
+    opacity: 0.7;
+    cursor: wait;
+}
+.mailing-list-form .response {
+    margin-top: 0.75em;
+    font-weight: bold;
 }
 
 @media (max-width: 600px) {
