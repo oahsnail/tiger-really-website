@@ -1,98 +1,86 @@
 <template>
     <div style="width: 30vw; min-width: 280px; margin: 0 auto; color: white;">
-        <div id="mc_embed_shell">
-            <div id="mc_embed_signup">
-                <form
-                    action="https://tigerreally.us18.list-manage.com/subscribe/post?u=e28375888c2b5393a83132dfe&amp;id=81b82d38c8&amp;f_id=0097aae6f0"
-                    method="post" id="mc-embedded-subscribe-form" name="mc-embedded-subscribe-form" class="validate"
-                    target="_blank" @submit.prevent="handleSubmit">
-                    <div id="mc_embed_signup_scroll">
-                        <small>Hear rumors and learn secrets (join our mailing list!)</small>
-                        <div class="mailing-list-row">
-                            <div class="mc-field-group">
-                                <label for="mce-EMAIL"><span class="asterisk"></span></label>
-                                <input type="email" name="EMAIL" class="required email" id="mce-EMAIL" v-model="email"
-                                    required placeholder="Email Address">
-                            </div>
-                            <input type="submit" name="subscribe" id="mc-embedded-subscribe" class="button"
-                                value="Subscribe">
-                        </div>
-                        <div v-if="errorMessage" class="response" id="mce-error-response" style="color: red;">{{
-                            errorMessage }}</div>
-                        <div v-if="successMessage" class="response" id="mce-success-response" style="color: green;">{{
-                            successMessage }}</div>
-                        <div aria-hidden="true" style="position: absolute; left: -5000px;">
-                            <input type="text" name="b_e28375888c2b5393a83132dfe_81b82d38c8" tabindex="-1" value="">
-                        </div>
-                    </div>
-                </form>
+        <form class="mailing-list-form" novalidate @submit.prevent="handleSubmit">
+            <small>Hear rumors and learn secrets (join our mailing list!)</small>
+            <div class="mailing-list-row">
+                <div class="mailing-list-field">
+                    <input v-model.trim="email" type="email" name="fields[email]" autocomplete="email"
+                        aria-label="Email address" placeholder="Email Address" required :disabled="isSubmitting">
+                </div>
+                <input type="submit" class="button" :value="isSubmitting ? 'Joining...' : 'Subscribe'"
+                    :disabled="isSubmitting">
             </div>
-        </div>
+            <div v-if="errorMessage" class="response" role="alert" style="color: red;">{{ errorMessage }}</div>
+            <div v-if="successMessage" class="response" role="status" style="color: green;">{{ successMessage }}</div>
+            <div aria-hidden="true" style="position: absolute; left: -5000px;">
+                <input v-model="honeypot" type="text" name="website" tabindex="-1" autocomplete="off">
+            </div>
+        </form>
     </div>
 </template>
 
 <script>
 import '../css/mailing-list-form.css';
+
+const MAILERLITE_FORM_URL = 'https://assets.mailerlite.com/jsonp/2868350/forms/206851842084177533';
+const SIGNUP_SOURCE = 'Embed Form';
+const GENERIC_ERROR = 'Something went wrong. Please try again in a moment.';
+
 export default {
     name: 'MailingListForm',
     data() {
         return {
             email: '',
+            honeypot: '',
+            isSubmitting: false,
             errorMessage: '',
             successMessage: ''
         }
     },
     mounted() {
-        // Inject Mailchimp CSS into <head>
-        const mailchimpCssId = 'mailchimp-embed-css';
-        if (!document.getElementById(mailchimpCssId)) {
-            const link = document.createElement('link');
-            link.id = mailchimpCssId;
-            link.rel = 'stylesheet';
-            link.type = 'text/css';
-            link.href = '//cdn-images.mailchimp.com/embedcode/classic-061523.css';
-            document.head.appendChild(link);
-        }
+        // Counts a form view in MailerLite's form analytics, like the official embed does.
+        fetch(`${MAILERLITE_FORM_URL}/takel`).catch(() => {});
     },
     methods: {
-        // Comprehensive HTML sanitization function to prevent XSS
-        sanitizeHtml(str) {
-            if (typeof str !== 'string') return '';
-            return str
-                .replace(/&/g, '&amp;')
-                .replace(/</g, '&lt;')
-                .replace(/>/g, '&gt;')
-                .replace(/"/g, '&quot;')
-                .replace(/'/g, '&#x27;')
-                .replace(/\//g, '&#x2F;');
-        },
-        // URL sanitization function to prevent javascript: and data: URLs
-        sanitizeUrl(url) {
-            if (typeof url !== 'string') return '';
-            const trimmedUrl = url.trim().toLowerCase();
-            if (trimmedUrl.startsWith('javascript:') || trimmedUrl.startsWith('data:') || trimmedUrl.startsWith('vbscript:')) {
-                return '#';
-            }
-            return url;
-        },
         validateEmail(email) {
-            // Simple email regex
-            const re = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-            return re.test(email);
+            return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
         },
-        handleSubmit() {
+        firstFieldError(result) {
+            const fieldErrors = Object.values(result?.errors?.fields ?? {}).flat();
+            return fieldErrors[0] || GENERIC_ERROR;
+        },
+        async handleSubmit() {
             this.errorMessage = '';
             this.successMessage = '';
-            const sanitizedEmail = this.sanitizeHtml(this.email);
-            if (!this.validateEmail(sanitizedEmail)) {
+            if (!this.validateEmail(this.email)) {
                 this.errorMessage = 'Please enter a valid email address.';
                 return;
             }
-            // Submit the form to Mailchimp
-            const form = document.getElementById('mc-embedded-subscribe-form');
-            if (form) {
-                form.submit();
-                this.successMessage = 'Submitting...';
+            if (this.honeypot) {
+                this.successMessage = 'Thanks for joining! You\'re on the list.';
+                return;
+            }
+
+            const body = new FormData();
+            body.append('fields[email]', this.email);
+            body.append('fields[signup_source]', SIGNUP_SOURCE);
+            body.append('ml-submit', '1');
+            body.append('anticsrf', 'true');
+
+            this.isSubmitting = true;
+            try {
+                const response = await fetch(`${MAILERLITE_FORM_URL}/subscribe`, { method: 'POST', body });
+                const result = await response.json();
+                if (result.success) {
+                    this.successMessage = 'Thanks for joining! You\'re on the list.';
+                    this.email = '';
+                } else {
+                    this.errorMessage = this.firstFieldError(result);
+                }
+            } catch {
+                this.errorMessage = GENERIC_ERROR;
+            } finally {
+                this.isSubmitting = false;
             }
         }
     }
